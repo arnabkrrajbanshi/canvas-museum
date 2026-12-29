@@ -14,17 +14,18 @@ export function buildArtifactsAndCanvases(scene) {
   const wallSpotlights = []; // Only the hero SpotLight stays real-time for crisp performance
   const photoMaterials = []; // Adjusted gently in Evening Spotlight mode
 
-  const travMat = new THREE.MeshStandardMaterial({ map: createTravertineTexture(), roughness: 0.55, metalness: 0.05 });
-  const walnutMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.52, metalness: 0.08 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a35f, roughness: 0.28, metalness: 0.85 });
-  const darkSlateMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.48, metalness: 0.25 });
-  const matBoardMat = new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.92 });
+  const travMat = new THREE.MeshStandardMaterial({ map: createTravertineTexture(), roughness: 0.46, metalness: 0.05, envMapIntensity: 0.65 });
+  const walnutMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.42, metalness: 0.08, envMapIntensity: 0.65 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd0ac68, roughness: 0.2, metalness: 0.94, envMapIntensity: 1.55 });
+  const darkSlateMat = new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.34, metalness: 0.36, envMapIntensity: 1.05 });
+  const matBoardMat = new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.92, envMapIntensity: 0.35 });
   const glassCaseMat = new THREE.MeshStandardMaterial({
     color: 0xe6f2f6,
     transparent: true,
     opacity: 0.16,
-    roughness: 0.1,
-    metalness: 0.28,
+    roughness: 0.06,
+    metalness: 0.38,
+    envMapIntensity: 1.3,
     depthWrite: false
   });
   const shadowTex = createContactShadowTexture();

@@ -283,3 +283,117 @@ export function createSpotlightWashTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+// PBR roughness/bump map matching the oak plank layout so specular skylight sheen dances realistically along grain & seams
+export function createOakRoughnessTexture() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  const rng = mulberry32(42);
+  ctx.fillStyle = '#6e6e6e'; // ~0.43 roughness base
+  ctx.fillRect(0, 0, 512, 512);
+
+  const rows = 8;
+  const rowH = 512 / rows;
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * 128;
+    for (let col = -1; col < 3; col++) {
+      const px = col * 256 + offset;
+      const py = r * rowH;
+      const val = Math.round(92 + (rng() - 0.5) * 44);
+      ctx.fillStyle = `rgb(${val},${val},${val})`;
+      ctx.fillRect(px + 1, py + 1, 254, rowH - 2);
+      ctx.strokeStyle = 'rgba(210,210,210,0.22)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g < 5; g++) {
+        const gy = py + 5 + (g / 5) * (rowH - 10);
+        ctx.beginPath();
+        ctx.moveTo(px, gy);
+        ctx.lineTo(px + 256, gy + (rng() - 0.5) * 3);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#dcdcdc'; // matte plank seam groove
+    ctx.fillRect(0, r * rowH, 512, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 5);
+  return tex;
+}
+
+export function createPlasterBumpTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  const rng = mulberry32(101);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 650; i++) {
+    const v = Math.round(108 + rng() * 44);
+    ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
+    ctx.fillRect(rng() * 256, rng() * 256, 3 + rng() * 14, 3 + rng() * 14);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  return tex;
+}
+
+// Soft raytraced-style Ambient Occlusion gradient strip for wall-floor & wall-ceiling corners
+export function createAOSoftEdgeTexture() {
+  const c = makeCanvas(64, 128);
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 128, 0, 0);
+  g.addColorStop(0, 'rgba(18,14,10,0.42)');
+  g.addColorStop(0.32, 'rgba(18,14,10,0.16)');
+  g.addColorStop(1, 'rgba(18,14,10,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+// Procedural HDR-style equirectangular museum skylight environment map for crisp IBL reflections on brass, glass & floors
+export function createMuseumEnvTexture(isEvening = false) {
+  const c = makeCanvas(512, 256);
+  const ctx = c.getContext('2d');
+  const bg = ctx.createLinearGradient(0, 0, 0, 256);
+  if (isEvening) {
+    bg.addColorStop(0.0, '#1a1e26');
+    bg.addColorStop(0.45, '#2b241d');
+    bg.addColorStop(0.55, '#1e1a16');
+    bg.addColorStop(1.0, '#0f0d0b');
+  } else {
+    bg.addColorStop(0.0, '#fff7e6');
+    bg.addColorStop(0.28, '#e8dfd0');
+    bg.addColorStop(0.52, '#c8b8a2');
+    bg.addColorStop(1.0, '#6e5c45');
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Overhead warm skylight softbox panels (drive authentic glossy reflections on brass & oak!)
+  ctx.fillStyle = isEvening ? 'rgba(255, 206, 132, 0.55)' : 'rgba(255, 250, 236, 0.96)';
+  ctx.fillRect(72, 16, 136, 44);
+  ctx.fillRect(304, 16, 136, 44);
+
+  // Gallery track spotlight glints along horizon band
+  const glintCount = isEvening ? 12 : 8;
+  for (let i = 0; i < glintCount; i++) {
+    const gx = (i / glintCount) * 512 + 16;
+    const gr = ctx.createRadialGradient(gx, 96, 2, gx, 96, isEvening ? 24 : 18);
+    gr.addColorStop(0, isEvening ? 'rgba(255, 212, 138, 0.95)' : 'rgba(255, 240, 204, 0.72)');
+    gr.addColorStop(1, 'rgba(255, 210, 140, 0)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(gx - 28, 68, 56, 56);
+  }
+
+  // Subtle cool-teal reflection strip mimicking the Control Room glass partition
+  ctx.fillStyle = isEvening ? 'rgba(84, 212, 198, 0.36)' : 'rgba(130, 196, 198, 0.24)';
+  ctx.fillRect(216, 118, 80, 26);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

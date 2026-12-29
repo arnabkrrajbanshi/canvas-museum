@@ -8,8 +8,29 @@ import { createPlayerController } from './controls.js';
 import { createMuseumAudio } from './audio.js';
 import { createMuseumUI } from './ui.js';
 import { MUSEUM_CONFIG } from './config.js';
+import { createMuseumEnvTexture } from './textures.js';
+import { loadBlenderAsset, RAYTRACED_RENDERS } from './blenderAssets.js';
 
 const canvas = document.getElementById('museum-canvas');
+
+// Universal fallback for older/restricted devices where WebGL is disabled or unavailable
+function showNonWebGLFallback() {
+  const arrival = document.getElementById('arrival-overlay');
+  const rendersModal = document.getElementById('renders-modal');
+  const img = document.getElementById('renders-img');
+  const title = document.getElementById('renders-title');
+  const notes = document.getElementById('renders-notes');
+  const enterBtn = document.getElementById('enter-museum-btn');
+  if (enterBtn) {
+    enterBtn.textContent = 'WebGL Unavailable — Browse Raytraced Renders';
+    enterBtn.addEventListener('click', () => rendersModal?.classList.remove('hidden'));
+  }
+  if (arrival) arrival.classList.add('hidden');
+  if (img) img.src = RAYTRACED_RENDERS[0].src;
+  if (title) title.textContent = RAYTRACED_RENDERS[0].title;
+  if (notes) notes.textContent = '3D WebGL is unavailable on this device. Viewing Blender Cycles photorealistic renders instead.';
+  if (rendersModal) rendersModal.classList.remove('hidden');
+}
 
 // ======================== DEVICE CAPABILITY DETECTION ========================
 const isMobileOrTouch =
@@ -27,13 +48,19 @@ let dynamicDpr = isLowTierDevice ? Math.min(rawDpr, 1.0) : Math.min(rawDpr, 1.5)
 const minAutoDpr = 0.72;
 const maxAutoDpr = isLowTierDevice ? Math.min(rawDpr, 1.25) : Math.min(rawDpr, 1.6);
 
-// Renderer setup
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: !isLowTierDevice,
-  powerPreference: 'high-performance',
-  stencil: false
-});
+// Renderer setup with graceful WebGL fallback
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: !isLowTierDevice,
+    powerPreference: 'high-performance',
+    stencil: false
+  });
+} catch {
+  showNonWebGLFallback();
+  throw new Error('WebGL unavailable; switched to Blender Cycles Render Gallery.');
+}
 renderer.setPixelRatio(dynamicDpr);
 renderer.setSize(window.innerWidth, window.innerHeight);
 
@@ -59,6 +86,15 @@ canvas.addEventListener('webglcontextrestored', () => {
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xdfd8cb);
 scene.fog = new THREE.Fog(0xdfd8cb, 26, 56);
+
+// Museum Image-Based Lighting (PMREM) driving realistic brass, glass & floor reflections on every device
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+const dayEnvRT = pmrem.fromEquirectangular(createMuseumEnvTexture(false));
+const eveningEnvRT = pmrem.fromEquirectangular(createMuseumEnvTexture(true));
+scene.environment = dayEnvRT.texture;
+scene.environmentIntensity = 0.78;
+pmrem.dispose();
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.12, 85);
 
@@ -126,6 +162,8 @@ function setEveningMode(isEvening) {
   if (isEvening) {
     scene.background.set(0x16181d);
     scene.fog.color.set(0x16181d);
+    scene.environment = eveningEnvRT.texture;
+    scene.environmentIntensity = 0.48;
     hemiLight.intensity = 0.28;
     sunKey.intensity = 0.16;
     mainFill.intensity = 5.2;
@@ -142,6 +180,8 @@ function setEveningMode(isEvening) {
   } else {
     scene.background.set(0xdfd8cb);
     scene.fog.color.set(0xdfd8cb);
+    scene.environment = dayEnvRT.texture;
+    scene.environmentIntensity = 0.78;
     hemiLight.intensity = 0.98;
     sunKey.intensity = 0.92;
     mainFill.intensity = 19;
@@ -158,6 +198,11 @@ function setEveningMode(isEvening) {
   }
   renderer.shadowMap.needsUpdate = true;
 }
+
+// Optional Blender-authored GLB integration check (ready for custom Blender exports dropped in public/models/)
+loadBlenderAsset('./models/friendship_monument.glb', { envMapIntensity: 1.35 }).then((obj) => {
+  window.__BLENDER_GLB__ = obj ? 'loaded' : 'procedural-fallback';
+});
 
 // Quality mode switcher
 function applyQualityPreset(mode) {

@@ -3,9 +3,12 @@ import { ROOMS, OPENINGS } from './museumLayout.js';
 import { MUSEUM_CONFIG } from './config.js';
 import {
   createOakFloorTexture,
+  createOakRoughnessTexture,
   createPlasterWallTexture,
+  createPlasterBumpTexture,
   createTravertineTexture,
   createControlFloorTexture,
+  createAOSoftEdgeTexture,
   createSignTexture,
   createHeroDedicationTexture
 } from './textures.js';
@@ -14,58 +17,83 @@ export function buildMuseumArchitecture(scene) {
   const group = new THREE.Group();
   scene.add(group);
 
-  // Materials
+  const oakRoughMap = createOakRoughnessTexture();
+  const plasterBumpMap = createPlasterBumpTexture();
+  const aoTex = createAOSoftEdgeTexture();
+  const aoFloorMat = new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: 0.55, depthWrite: false });
+
+  // Physically based materials tuned for museum IBL reflections
   const mainFloorMat = new THREE.MeshStandardMaterial({
     map: createOakFloorTexture('light'),
-    roughness: 0.56,
-    metalness: 0.04
+    roughnessMap: oakRoughMap,
+    bumpMap: oakRoughMap,
+    bumpScale: 0.012,
+    roughness: 0.62,
+    metalness: 0.05,
+    envMapIntensity: 0.58
   });
   const wingFloorMat = new THREE.MeshStandardMaterial({
     map: createOakFloorTexture('warm'),
-    roughness: 0.52,
-    metalness: 0.06
+    roughnessMap: oakRoughMap,
+    bumpMap: oakRoughMap,
+    bumpScale: 0.012,
+    roughness: 0.58,
+    metalness: 0.06,
+    envMapIntensity: 0.62
   });
   const controlFloorMat = new THREE.MeshStandardMaterial({
     map: createControlFloorTexture(),
-    roughness: 0.45,
-    metalness: 0.25
+    roughness: 0.36,
+    metalness: 0.32,
+    envMapIntensity: 0.85
   });
 
   const mainWallMat = new THREE.MeshStandardMaterial({
     map: createPlasterWallTexture('#f0ebe1'),
-    roughness: 0.9,
-    metalness: 0.0
+    bumpMap: plasterBumpMap,
+    bumpScale: 0.008,
+    roughness: 0.88,
+    metalness: 0.0,
+    envMapIntensity: 0.42
   });
   const wingWallMat = new THREE.MeshStandardMaterial({
     map: createPlasterWallTexture('#e5dfd4'),
-    roughness: 0.9,
-    metalness: 0.0
+    bumpMap: plasterBumpMap,
+    bumpScale: 0.008,
+    roughness: 0.88,
+    metalness: 0.0,
+    envMapIntensity: 0.42
   });
   const controlWallMat = new THREE.MeshStandardMaterial({
     color: 0x1f262f,
-    roughness: 0.72,
-    metalness: 0.22
+    roughness: 0.66,
+    metalness: 0.28,
+    envMapIntensity: 0.72
   });
 
   const travertineMat = new THREE.MeshStandardMaterial({
     map: createTravertineTexture(),
-    roughness: 0.65,
-    metalness: 0.04
+    roughness: 0.48,
+    metalness: 0.05,
+    envMapIntensity: 0.62
   });
   const walnutMat = new THREE.MeshStandardMaterial({
     color: 0x3b2a1e,
-    roughness: 0.62,
-    metalness: 0.06
+    roughness: 0.44,
+    metalness: 0.06,
+    envMapIntensity: 0.6
   });
   const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xc2a062,
-    roughness: 0.3,
-    metalness: 0.82
+    color: 0xc9a665,
+    roughness: 0.22,
+    metalness: 0.92,
+    envMapIntensity: 1.45
   });
   const darkSteelMat = new THREE.MeshStandardMaterial({
     color: 0x262c34,
-    roughness: 0.42,
-    metalness: 0.72
+    roughness: 0.36,
+    metalness: 0.78,
+    envMapIntensity: 1.1
   });
   const ceilingMat = new THREE.MeshStandardMaterial({
     color: 0xf4f0e8,
@@ -423,6 +451,22 @@ export function buildMuseumArchitecture(scene) {
   }
 
   group.add(deskGroup);
+
+  // Soft raytraced-style baked Ambient Occlusion cove strips along gallery wall-floor junctions
+  function addFloorAO(x, z, len, rotY) {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.72), aoFloorMat);
+    strip.rotation.order = 'YXZ';
+    strip.rotation.y = rotY;
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(x, 0.004, z);
+    group.add(strip);
+  }
+  addFloorAO(0, -7.62, 20.0, 0);               // Main Hall North
+  addFloorAO(-9.62, 0, 16.0, Math.PI / 2);     // Main Hall West
+  addFloorAO(0, 7.62, 20.0, Math.PI);          // Main Hall South
+  addFloorAO(19.8, -7.62, 18.0, 0);            // Memory Wing North
+  addFloorAO(28.42, 0, 16.0, -Math.PI / 2);    // Memory Wing East
+  addFloorAO(19.8, 7.62, 18.0, Math.PI);       // Memory Wing South
 
   // Return dynamic refs for console radar attachment, animations, and lighting modes
   return {

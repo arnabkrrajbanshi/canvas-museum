@@ -1,6 +1,7 @@
 import { MUSEUM_CONFIG } from './config.js';
 import { PHOTOS } from './photosData.js';
 import { ROOMS, getRoomAt } from './museumLayout.js';
+import { RAYTRACED_RENDERS } from './blenderAssets.js';
 
 export function createMuseumUI({
   controller,
@@ -183,10 +184,113 @@ export function createMuseumUI({
     crosshair.classList.toggle('visible', !flag && controller.state.pov === 'first' && controller.state.enabled);
   }
 
+  const rendersModal = document.getElementById('renders-modal');
+  const rendersOpenBtn = document.getElementById('renders-open-btn');
+  const arrivalRendersBtn = document.getElementById('arrival-renders-btn');
+  const rendersClose = document.getElementById('renders-close');
+  const rendersTitle = document.getElementById('renders-title');
+  const rendersTabs = document.getElementById('renders-tabs');
+  const rendersImg = document.getElementById('renders-img');
+  const rendersNotes = document.getElementById('renders-notes');
+  const rendersDownload = document.getElementById('renders-download');
+  const rendersCompareToggle = document.getElementById('renders-compare-toggle');
+  const rendersCompareLayer = document.getElementById('renders-compare-layer');
+  const rendersCompareImg = document.getElementById('renders-compare-img');
+  const rendersCompareHandle = document.getElementById('renders-compare-handle');
+  const rendersCompareSlider = document.getElementById('renders-compare-slider');
+
+  let compareActive = false;
+  let activeRenderId = 'main_hall_day';
+
+  function updateComparePos(val) {
+    const pct = Math.max(0, Math.min(100, Number(val)));
+    rendersCompareLayer.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    rendersCompareHandle.style.left = `${pct}%`;
+  }
+
+  function setCompareMode(on) {
+    compareActive = Boolean(on);
+    rendersCompareLayer.classList.toggle('hidden', !compareActive);
+    rendersCompareHandle.classList.toggle('hidden', !compareActive);
+    rendersCompareSlider.classList.toggle('hidden', !compareActive);
+    rendersCompareToggle.textContent = compareActive ? 'Single View' : 'Compare Day / Evening';
+    if (compareActive) updateComparePos(rendersCompareSlider.value);
+  }
+
+  function selectRender(id) {
+    const item = RAYTRACED_RENDERS.find((r) => r.id === id) || RAYTRACED_RENDERS[0];
+    activeRenderId = item.id;
+    rendersTitle.textContent = item.title;
+    rendersImg.src = item.src;
+    rendersImg.alt = item.title;
+    rendersNotes.textContent = item.notes;
+    rendersDownload.href = item.src;
+    rendersDownload.download = `subhajit-museum-${item.id}.jpg`;
+
+    const isMainDay = item.id === 'main_hall_day';
+    rendersCompareToggle.classList.toggle('hidden', !isMainDay);
+    if (isMainDay) {
+      rendersCompareImg.src = './renders/main_hall_evening.jpg';
+    } else {
+      setCompareMode(false);
+    }
+
+    rendersTabs?.querySelectorAll('.render-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.renderId === item.id);
+    });
+  }
+
+  if (rendersTabs) {
+    RAYTRACED_RENDERS.forEach((r) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'render-tab';
+      btn.dataset.renderId = r.id;
+      btn.textContent = r.id === 'main_hall_day' ? 'Main · Day' : r.id === 'main_hall_evening' ? 'Main · Evening' : r.id === 'memory_wing' ? 'Memory Wing' : 'Control Room';
+      btn.addEventListener('click', () => {
+        selectRender(r.id);
+        audio.playClick();
+      });
+      rendersTabs.appendChild(btn);
+    });
+  }
+
+  function openRenders(id = 'main_hall_day') {
+    lightboxModal.classList.add('hidden');
+    plaqueModal.classList.add('hidden');
+    cctvModal.classList.add('hidden');
+    cctvSystem.setDeckState(false, 'grid');
+    rendersModal?.classList.remove('hidden');
+    selectRender(id);
+    pauseWorld(true);
+    audio.playClick();
+  }
+
+  rendersOpenBtn?.addEventListener('click', () => openRenders(activeRenderId));
+  arrivalRendersBtn?.addEventListener('click', () => openRenders('main_hall_day'));
+  rendersClose?.addEventListener('click', closeAllModals);
+  rendersModal?.addEventListener('click', (e) => {
+    if (e.target === rendersModal) closeAllModals();
+  });
+  rendersCompareToggle?.addEventListener('click', () => {
+    setCompareMode(!compareActive);
+    audio.playClick();
+  });
+  rendersCompareSlider?.addEventListener('input', (e) => updateComparePos(e.target.value));
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.code === 'KeyR' && !e.repeat) {
+      if (rendersModal?.classList.contains('hidden')) openRenders(activeRenderId);
+      else closeAllModals();
+    }
+  });
+
   function closeAllModals() {
     lightboxModal.classList.add('hidden');
     plaqueModal.classList.add('hidden');
     cctvModal.classList.add('hidden');
+    rendersModal?.classList.add('hidden');
     cctvSystem.setDeckState(false, 'grid');
     pauseWorld(false);
   }

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>The Subhajit Museum — Interactive 3D Memory Gallery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>The Subhajit Museum — Interactive 3D &amp; Raytraced Memory Gallery</title>
   <meta name="description" content="Explore The Subhajit Museum, an interactive 3D memory gallery dedicated to Subhajit featuring framed photography, sculptural artifacts, strolling visitors, first- and third-person views, and a live CCTV security control room." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23221e19'/%3E%3Crect x='5' y='5' width='22' height='22' rx='2' fill='none' stroke='%23c9a35f' stroke-width='2'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Georgia,serif' font-size='16' font-weight='bold' fill='%23f4e8ce'%3ES%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -40,6 +40,7 @@
         </div>
 
         <button id="enter-museum-btn" class="enter-btn" type="button">Enter Museum</button>
+        <button id="arrival-renders-btn" class="enter-secondary-btn" type="button">View Raytraced Renders (Blender Cycles)</button>
 
         <div class="arrival-hints">
           <span><strong>WASD</strong> Move</span>
@@ -74,6 +75,10 @@
         <button type="button" class="hud-chip" id="cctv-open-btn" title="Open Live CCTV Deck (C)">
           <span>CCTV</span>
           <kbd>C</kbd>
+        </button>
+        <button type="button" class="hud-chip" id="renders-open-btn" title="View Blender Cycles Raytraced Renders (R)">
+          <span>Renders</span>
+          <kbd>R</kbd>
         </button>
         <button type="button" class="hud-chip" id="quality-toggle-btn" title="Graphics Quality (Auto adapts to your device)" aria-label="Toggle graphics quality">
           <span id="quality-label">Auto</span>
@@ -207,6 +212,37 @@
             <input type="range" id="ptz-zoom-range" min="1" max="2.4" step="0.1" value="1" />
             <button type="button" class="ptz-back-btn" id="ptz-back-btn">Back to 6-Cam Grid</button>
           </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- Blender Cycles Photorealistic Raytraced Renders Gallery Modal -->
+    <div id="renders-modal" class="modal-backdrop renders-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="renders-title">
+      <div class="renders-card">
+        <button type="button" class="modal-close" id="renders-close" aria-label="Close raytraced gallery">×</button>
+        <div class="renders-header">
+          <div>
+            <p class="lightbox-kicker">Blender Cycles · Path-Traced Global Illumination</p>
+            <h2 id="renders-title">Main Hall — Daylight Skylights</h2>
+          </div>
+          <div class="renders-tabs" id="renders-tabs" role="tablist" aria-label="Select raytraced view"></div>
+        </div>
+
+        <div class="renders-stage" id="renders-stage">
+          <img id="renders-img" src="./renders/main_hall_day.jpg" alt="Blender Cycles raytraced render" loading="eager" />
+          <div class="renders-compare-layer hidden" id="renders-compare-layer">
+            <img id="renders-compare-img" src="./renders/main_hall_evening.jpg" alt="Evening spotlight raytraced comparison" />
+          </div>
+          <div class="renders-compare-handle hidden" id="renders-compare-handle" aria-hidden="true"></div>
+          <input type="range" id="renders-compare-slider" class="renders-compare-slider hidden" min="0" max="100" value="50" aria-label="Compare Daylight and Evening raytraced renders" />
+        </div>
+
+        <div class="renders-footer">
+          <p id="renders-notes" class="renders-notes"></p>
+          <div class="renders-actions">
+            <button type="button" class="renders-action-btn hidden" id="renders-compare-toggle">Compare Day / Evening</button>
+            <a id="renders-download" class="renders-action-btn" href="./renders/main_hall_day.jpg" download>Download JPG</a>
+          </div>
         </div>
       </div>
     </div>
