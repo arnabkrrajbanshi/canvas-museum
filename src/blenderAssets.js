@@ -1,8 +1,5 @@
-import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-// Loads optional Blender-authored .glb assets exported via blender/build_and_render.py.
-// Gracefully falls back to the built-in procedural museum geometry if absent or offline.
 export function loadBlenderAsset(url, options = {}) {
   return new Promise((resolve) => {
     const loader = new GLTFLoader();
@@ -14,28 +11,25 @@ export function loadBlenderAsset(url, options = {}) {
           if (obj.isMesh) {
             obj.castShadow = Boolean(options.castShadow);
             obj.receiveShadow = options.receiveShadow !== false;
-            if (obj.material) {
-              obj.material.envMapIntensity = options.envMapIntensity ?? 1.15;
-            }
+            if (obj.material) obj.material.envMapIntensity = options.envMapIntensity ?? 1.25;
           }
         });
         resolve(root);
       },
       undefined,
-      () => resolve(null) // Graceful silent fallback on any network/missing-file error
+      () => resolve(null)
     );
   });
 }
 
-// Catalog of real Blender Cycles raytraced renders bundled in public/renders/
 export const RAYTRACED_RENDERS = [
   {
     id: 'main_hall_day',
     title: 'Main Hall — Daylight Skylights',
     subtitle: 'Blender Cycles · Path-Traced GI & AgX Tone Mapping',
     src: './renders/main_hall_day.jpg',
-    room: 'Main Hall · 2020 & School Days',
-    notes: 'Soft natural skylight bounce, oak plank reflections, brushed-bronze Friendship Monument, and warm spotlighted friendship photographs.'
+    room: 'Main Hall · Subhajit Hall',
+    notes: 'Soft natural skylight bounce, herringbone oak reflections, brushed-bronze Friendship Monument, and spotlighted friendship photos.'
   },
   {
     id: 'main_hall_evening',
@@ -46,19 +40,27 @@ export const RAYTRACED_RENDERS = [
     notes: 'Dramatic low-ambient evening mood highlighting the luminous Friendship Monument core and dedicated gallery spotlights.'
   },
   {
+    id: 'world_treasures',
+    title: 'World Treasures Hall',
+    subtitle: 'Blender Cycles · Golden Mask of Tutankhamun & Icons',
+    src: './renders/world_treasures.jpg',
+    room: 'World Treasures Hall · Global Heritage',
+    notes: 'Raytraced Calacatta marble floor, golden Tutankhamun showcase, Ashoka Lion Capital, Rosetta Stone, Ming Porcelain Vase, Fabergé Egg & masterpieces.'
+  },
+  {
     id: 'memory_wing',
     title: 'Memory Wing — Outings & Nights',
     subtitle: 'Blender Cycles · 2021–2022 Exhibition Hall',
     src: './renders/memory_wing.jpg',
     room: 'Memory Wing · 2021–2022',
-    notes: 'Celestial Memory Globe, glass Camera Relic vitrine, glowing Night Beacon lantern, and warm walnut flooring.'
+    notes: 'Celestial Memory Globe, glass Camera Relic vitrine, glowing Night Beacon lantern, and smoked walnut parquet flooring.'
   },
   {
     id: 'control_room',
     title: 'Security Control Room',
-    subtitle: 'Blender Cycles · Surveillance Monitor Wall',
+    subtitle: 'Blender Cycles · 6-Monitor Surveillance Deck',
     src: './renders/control_room.jpg',
     room: 'Control Room · CCTV Deck',
-    notes: 'Cool architectural slate shell, teal cove lighting, operator console, and 6 illuminated surveillance screens.'
+    notes: 'Cool architectural slate shell, teal cove lighting, operator console, and illuminated surveillance wall reflecting on the floor.'
   }
 ];

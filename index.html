@@ -32,7 +32,7 @@
         <p class="arrival-subtitle">Dedicated to Subhajit — Friendship &amp; Memories</p>
 
         <div class="visitor-setup">
-          <label class="setup-label" for="visitor-name-input">Your Visitor Pass</label>
+          <label class="setup-label" for="visitor-name-input">Your Name (Optional — No Passkey Needed)</label>
           <div class="setup-row">
             <input id="visitor-name-input" type="text" maxlength="20" placeholder="Visitor" aria-label="Your display name" autocomplete="off" />
             <div class="swatch-group" role="radiogroup" aria-label="Choose jacket color" id="color-swatches"></div>
@@ -56,12 +56,13 @@
       <div class="hud-cluster">
         <div class="room-indicator" id="room-indicator">
           <span class="room-name" id="room-name">Main Hall</span>
-          <span class="room-sub" id="room-sub">Hall of Friendship · 2020</span>
+          <span class="room-sub" id="room-sub">Subhajit Hall · 2020</span>
         </div>
       </div>
 
       <nav class="hud-cluster room-nav" aria-label="Quick room navigation">
         <button type="button" class="hud-pill active" data-room="main" id="nav-main">Main Hall</button>
+        <button type="button" class="hud-pill" data-room="treasures" id="nav-treasures">World Treasures</button>
         <button type="button" class="hud-pill" data-room="wing" id="nav-wing">Memory Wing</button>
         <button type="button" class="hud-pill" data-room="control" id="nav-control">Control Room</button>
       </nav>
@@ -164,9 +165,10 @@
             <h2 id="cctv-heading">Security Control — Live CCTV Surveillance</h2>
           </div>
           <div class="cctv-stats" id="cctv-stats">
-            <span>Main Hall: <strong id="stat-main">0</strong></span>
-            <span>Memory Wing: <strong id="stat-wing">0</strong></span>
-            <span>Control Room: <strong id="stat-control">0</strong></span>
+            <span>Main: <strong id="stat-main">0</strong></span>
+            <span>Treasures: <strong id="stat-treasures">0</strong></span>
+            <span>Memory: <strong id="stat-wing">0</strong></span>
+            <span>Control: <strong id="stat-control">0</strong></span>
             <span class="cctv-clock" id="cctv-clock">00:00:00</span>
           </div>
           <button type="button" class="cctv-close" id="cctv-close" aria-label="Exit CCTV deck">Exit Deck</button>

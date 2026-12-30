@@ -72,6 +72,7 @@ export function createMuseumUI({
   const ptzZoomVal = document.getElementById('ptz-zoom-val');
   const ptzBackBtn = document.getElementById('ptz-back-btn');
   const statMain = document.getElementById('stat-main');
+  const statTreasures = document.getElementById('stat-treasures');
   const statWing = document.getElementById('stat-wing');
   const statControl = document.getElementById('stat-control');
   const cctvClock = document.getElementById('cctv-clock');
@@ -246,7 +247,11 @@ export function createMuseumUI({
       btn.type = 'button';
       btn.className = 'render-tab';
       btn.dataset.renderId = r.id;
-      btn.textContent = r.id === 'main_hall_day' ? 'Main · Day' : r.id === 'main_hall_evening' ? 'Main · Evening' : r.id === 'memory_wing' ? 'Memory Wing' : 'Control Room';
+      btn.textContent = r.id === 'main_hall_day' ? 'Main · Day'
+        : r.id === 'main_hall_evening' ? 'Main · Evening'
+        : r.id === 'world_treasures' ? 'World Treasures'
+        : r.id === 'memory_wing' ? 'Memory Wing'
+        : 'Control Room';
       btn.addEventListener('click', () => {
         selectRender(r.id);
         audio.playClick();
@@ -515,10 +520,11 @@ export function createMuseumUI({
       const nowStr = new Date().toLocaleTimeString('en-GB', { hour12: false });
       if (nowStr !== lastClockStr) {
         lastClockStr = nowStr;
-        const counts = { main: 0, wing: 0, control: 0 };
-        counts[curRoom.id] += 1;
+        const counts = { main: 0, treasures: 0, wing: 0, control: 0 };
+        counts[curRoom.id] = (counts[curRoom.id] || 0) + 1;
         for (const v of visitors) counts[v.room] = (counts[v.room] || 0) + 1;
         statMain.textContent = counts.main;
+        if (statTreasures) statTreasures.textContent = counts.treasures;
         statWing.textContent = counts.wing;
         statControl.textContent = counts.control;
         cctvClock.textContent = nowStr;
@@ -535,33 +541,34 @@ export function createMuseumUI({
       mmCtx.fillStyle = 'rgba(20, 22, 25, 0.72)';
       mmCtx.fillRect(0, 0, W, H);
 
-      const mapX = (x) => ((x + 11.5) / 42) * (W - 20) + 10;
-      const mapZ = (z) => ((z + 9.2) / 27.5) * (H - 18) + 9;
+      const mapX = (x) => ((x + 11.5) / 63.0) * (W - 18) + 9;
+      const mapZ = (z) => ((z + 9.2) / 28.0) * (H - 18) + 9;
 
       const drawRoom = (r, isCur, label) => {
         const rx = mapX(r.minX);
         const ry = mapZ(r.minZ);
         const rw = mapX(r.maxX) - rx;
         const rh = mapZ(r.maxZ) - ry;
-        mmCtx.fillStyle = isCur ? 'rgba(201, 163, 95, 0.2)' : 'rgba(240, 232, 218, 0.08)';
+        mmCtx.fillStyle = isCur ? 'rgba(201, 163, 95, 0.22)' : 'rgba(240, 232, 218, 0.08)';
         mmCtx.fillRect(rx, ry, rw, rh);
         mmCtx.strokeStyle = isCur ? '#d6b26f' : 'rgba(240, 232, 218, 0.35)';
         mmCtx.lineWidth = isCur ? 1.6 : 1;
         mmCtx.strokeRect(rx, ry, rw, rh);
         mmCtx.fillStyle = isCur ? '#f4e8ce' : 'rgba(240, 232, 218, 0.52)';
-        mmCtx.font = '500 8px "Inter", sans-serif';
-        mmCtx.fillText(label, rx + 4, ry + 10);
+        mmCtx.font = '500 7.5px "Inter", sans-serif';
+        mmCtx.fillText(label, rx + 3, ry + 10);
       };
 
       drawRoom(ROOMS.main, curRoom.id === 'main', 'MAIN');
-      drawRoom(ROOMS.wing, curRoom.id === 'wing', 'WING');
+      drawRoom(ROOMS.treasures, curRoom.id === 'treasures', 'WORLD');
+      drawRoom(ROOMS.wing, curRoom.id === 'wing', 'MEM');
       drawRoom(ROOMS.control, curRoom.id === 'control', 'CCTV');
 
       // Visitors
       mmCtx.fillStyle = 'rgba(130, 214, 200, 0.88)';
       for (const v of visitors) {
         mmCtx.beginPath();
-        mmCtx.arc(mapX(v.x), mapZ(v.z), 2.4, 0, Math.PI * 2);
+        mmCtx.arc(mapX(v.x), mapZ(v.z), 2.3, 0, Math.PI * 2);
         mmCtx.fill();
       }
 

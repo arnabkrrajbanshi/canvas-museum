@@ -1,123 +1,147 @@
-import * as THREE from 'three';
 import { VISITOR_WAYPOINTS, resolveMovement, getRoomAt } from './museumLayout.js';
 import { createVisitorAvatar } from './avatars.js';
 
-const VISITOR_PRESETS = [
-  { name: 'Riya', jacketColor: '#8d5b4c', pantsColor: '#2d3138', skinColor: '#c7936e', hairColor: '#1b1613', hasBag: true, hasScarf: true },
-  { name: 'Kabir', jacketColor: '#436475', pantsColor: '#2f2d2a', skinColor: '#b9825c', hairColor: '#1a1714', hasCap: true },
-  { name: 'Ananya', jacketColor: '#5c6b54', pantsColor: '#3a3c42', skinColor: '#d09b75', hairColor: '#211915', hasBag: true },
-  { name: 'Rohan', jacketColor: '#c4a46e', pantsColor: '#252930', skinColor: '#bc8862', hairColor: '#191614', hasBag: false },
-  { name: 'Meera', jacketColor: '#7a6352', pantsColor: '#262b33', skinColor: '#cf9b76', hairColor: '#241b17', hasScarf: true },
-  { name: 'Arjun', jacketColor: '#334254', pantsColor: '#46413b', skinColor: '#c18c67', hairColor: '#141211', hasBag: true },
-  { name: 'Priya', jacketColor: '#a86f56', pantsColor: '#2c2f36', skinColor: '#d19e7a', hairColor: '#1d1714', hasBag: false },
-  { name: 'Dev', jacketColor: '#47554b', pantsColor: '#26292e', skinColor: '#b57e58', hairColor: '#1a1613', hasCap: true, hasBag: true }
+// 10 roaming visitors (including photographers & a museum security guard!) + 2 seated guests hanging out on benches = 12 lively people!
+const ROAMING_PRESETS = [
+  { name: 'Riya', jacketColor: '#8d4c48', hairStyle: 'bun', outfit: 'coat', hasScarf: true, hasBag: true, skinColor: '#c7936e', start: 'm_west_1' },
+  { name: 'Kabir', jacketColor: '#2e4e6e', hairStyle: 'cap', outfit: 'casual', hasCamera: true, skinColor: '#b9825c', start: 'm_north_w' },
+  { name: 'Ananya', jacketColor: '#48634f', hairStyle: 'wave', outfit: 'blazer', hasBag: true, skinColor: '#d09b75', start: 'm_north_e' },
+  { name: 'Guard Sen', isGuard: true, outfit: 'blazer', skinColor: '#b6835e', start: 't_tut_w' },
+  { name: 'Meera', jacketColor: '#9c7242', hairStyle: 'bun', outfit: 'coat', hasScarf: true, skinColor: '#cf9b76', start: 't_tut_e' },
+  { name: 'Arjun', jacketColor: '#363c47', hairStyle: 'short', outfit: 'blazer', hasCamera: true, skinColor: '#c18c67', start: 't_rosetta' },
+  { name: 'Priya', jacketColor: '#6f4b52', hairStyle: 'wave', outfit: 'coat', hasBag: true, skinColor: '#d19e7a', start: 't_ashoka' },
+  { name: 'Dev', jacketColor: '#3b5752', hairStyle: 'cap', outfit: 'casual', hasBag: true, skinColor: '#b57e58', start: 't_ming' },
+  { name: 'Sanya', jacketColor: '#b08448', hairStyle: 'bun', outfit: 'blazer', skinColor: '#ce9c78', start: 'w_north_1' },
+  { name: 'Vikram', jacketColor: '#445869', hairStyle: 'short', outfit: 'coat', hasCamera: true, skinColor: '#be8963', start: 'w_globe_w' }
+];
+
+// Seated visitors relaxing & chatting on museum benches
+const SEATED_GUESTS = [
+  { name: 'Nisha', x: -2.45, z: 1.25, yaw: Math.PI, jacketColor: '#7a3134', hairStyle: 'wave', outfit: 'coat', skinColor: '#cfa07b' },
+  { name: 'Aarav', x: 20.3, z: 3.6, yaw: 0, jacketColor: '#2d455c', hairStyle: 'short', outfit: 'blazer', skinColor: '#bc8863' }
 ];
 
 const byId = (id) => VISITOR_WAYPOINTS.find((w) => w.id === id);
 
 export function createVisitorsAI(scene) {
   const visitors = [];
+  const seated = [];
 
-  VISITOR_PRESETS.forEach((preset, idx) => {
-    const avatar = createVisitorAvatar({
-      ...preset,
-      isPlayer: false
-    });
-
-    // Distribute initial spawns cleanly across both Main Hall & Memory Wing
-    const startWps = ['m_west_1', 'm_north_w', 'm_north_e', 'm_west_3', 'w_north_1', 'w_north_3', 'w_east_2', 'w_south_2'];
-    const startWp = byId(startWps[idx % startWps.length]) || VISITOR_WAYPOINTS[0];
+  ROAMING_PRESETS.forEach((preset, idx) => {
+    const avatar = createVisitorAvatar({ ...preset, isPlayer: false });
+    const startWp = byId(preset.start) || VISITOR_WAYPOINTS[0];
     avatar.root.position.set(startWp.x, 0, startWp.z);
     scene.add(avatar.root);
 
     visitors.push({
       id: idx,
       name: preset.name,
+      isGuard: Boolean(preset.isGuard),
+      hasCamera: Boolean(preset.hasCamera),
       avatar,
       x: startWp.x,
       z: startWp.z,
       yaw: 0,
-      speed: 1.05 + (idx % 3) * 0.18,
+      speed: preset.isGuard ? 0.92 : (1.05 + (idx % 3) * 0.16),
       state: 'admiring',
-      timer: 1.5 + idx * 0.7,
+      pose: preset.hasCamera ? 'photo' : 'idle',
+      timer: 2.0 + idx * 0.65,
       currentWp: startWp,
-      queue: [], // waypoint path queue (routes cleanly through archway!)
+      queue: [],
       lookAt: startWp.lookAt
     });
   });
 
-  function pickNextPath(visitor) {
-    const candidates = VISITOR_WAYPOINTS.filter((w) => w.admire && w.id !== visitor.currentWp?.id);
-    const target = candidates[Math.floor(Math.random() * candidates.length)];
+  // Add seated guests hanging out on museum benches
+  SEATED_GUESTS.forEach((g) => {
+    const avatar = createVisitorAvatar({ ...g, isSeated: true, isPlayer: false });
+    avatar.root.position.set(g.x, 0, g.z);
+    avatar.root.rotation.y = g.yaw;
+    scene.add(avatar.root);
+    seated.push({ ...g, avatar });
+  });
 
-    const fromRoom = getRoomAt(visitor.x, visitor.z).id;
+  function pickNextPath(v) {
+    const candidates = VISITOR_WAYPOINTS.filter((w) => {
+      if (!w.admire || w.id === v.currentWp?.id) return false;
+      // Guard patrols mainly between Main Hall & World Treasures Hall
+      if (v.isGuard && w.room === 'wing') return false;
+      return true;
+    });
+    const target = candidates[Math.floor(Math.random() * candidates.length)];
+    const fromRoom = getRoomAt(v.x, v.z).id;
     const toRoom = target.room;
 
     const path = [];
-    // If crossing between Main Hall and Memory Wing, always route cleanly through the archway!
-    if (fromRoom === 'main' && toRoom === 'wing') {
-      path.push(byId('m_east_hub'), byId('arch_mid'), byId('w_entry_hub'));
+    if (fromRoom === 'main' && toRoom === 'treasures') {
+      path.push(byId('m_hub_e'), byId('arch_1'), byId('t_hub_w'));
+    } else if (fromRoom === 'main' && toRoom === 'wing') {
+      path.push(byId('m_hub_e'), byId('arch_1'), byId('t_hub_w'), byId('t_hub_e'), byId('arch_2'), byId('w_hub_w'));
+    } else if (fromRoom === 'treasures' && toRoom === 'main') {
+      path.push(byId('t_hub_w'), byId('arch_1'), byId('m_hub_e'));
+    } else if (fromRoom === 'treasures' && toRoom === 'wing') {
+      path.push(byId('t_hub_e'), byId('arch_2'), byId('w_hub_w'));
+    } else if (fromRoom === 'wing' && toRoom === 'treasures') {
+      path.push(byId('w_hub_w'), byId('arch_2'), byId('t_hub_e'));
     } else if (fromRoom === 'wing' && toRoom === 'main') {
-      path.push(byId('w_entry_hub'), byId('arch_mid'), byId('m_east_hub'));
+      path.push(byId('w_hub_w'), byId('arch_2'), byId('t_hub_e'), byId('t_hub_w'), byId('arch_1'), byId('m_hub_e'));
     }
     path.push(target);
-    visitor.queue = path;
-    visitor.state = 'walking';
+    v.queue = path;
+    v.state = 'walking';
+    v.pose = 'idle';
   }
 
   function update(dt, elapsed, playerPos) {
+    // Update seated guests
+    for (const s of seated) {
+      s.avatar.animate(dt, 0, elapsed, 'idle');
+    }
+
     for (let i = 0; i < visitors.length; i++) {
       const v = visitors[i];
       let moveSpeed = 0;
 
       if (v.state === 'admiring') {
         v.timer -= dt;
-        // Gently face exhibit
         if (v.lookAt) {
           const tx = v.lookAt[0] - v.x;
           const tz = v.lookAt[2] - v.z;
-          const targetYaw = Math.atan2(-tx, -tz);
-          v.yaw = lerpAngle(v.yaw, targetYaw, dt * 3.5);
-          // Subtle admiring head glance
-          v.avatar.headPivot.rotation.y = Math.sin(elapsed * 0.7 + v.id * 1.9) * 0.18;
-          v.avatar.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 0.5 + v.id) * 0.05;
+          v.yaw = lerpAngle(v.yaw, Math.atan2(-tx, -tz), 1 - Math.exp(-4.0 * dt));
+          v.avatar.headPivot.rotation.y = Math.sin(elapsed * 0.65 + v.id * 1.9) * 0.16;
+          v.avatar.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 0.45 + v.id) * 0.04;
         }
-        if (v.timer <= 0) {
-          pickNextPath(v);
-        }
+        if (v.timer <= 0) pickNextPath(v);
       } else {
         const wp = v.queue[0];
         if (!wp) {
           v.state = 'admiring';
-          v.timer = 4.0 + Math.random() * 4.5;
+          v.pose = v.hasCamera && Math.random() > 0.35 ? 'photo' : 'idle';
+          v.timer = 4.5 + Math.random() * 5.0;
         } else {
           let dx = wp.x - v.x;
           let dz = wp.z - v.z;
           const dist = Math.hypot(dx, dz);
-
-          if (dist < 0.35) {
+          if (dist < 0.38) {
             v.currentWp = wp;
             v.lookAt = wp.lookAt;
             v.queue.shift();
             if (v.queue.length === 0) {
               v.state = 'admiring';
-              v.timer = 4.5 + Math.random() * 4.5;
+              v.pose = v.hasCamera && Math.random() > 0.35 ? 'photo' : 'idle';
+              v.timer = 4.5 + Math.random() * 5.0;
             }
           } else {
-            dx /= dist;
-            dz /= dist;
-
-            // Soft separation from other AI visitors & player so crowds stay natural
-            let sepX = 0;
-            let sepZ = 0;
+            dx /= dist; dz /= dist;
+            let sepX = 0, sepZ = 0;
             for (let j = 0; j < visitors.length; j++) {
               if (i === j) continue;
               const o = visitors[j];
               const ox = v.x - o.x;
               const oz = v.z - o.z;
               const od = Math.hypot(ox, oz);
-              if (od > 0.001 && od < 1.05) {
-                const push = (1.05 - od) * 0.9;
+              if (od > 0.001 && od < 1.1) {
+                const push = (1.1 - od) * 0.9;
                 sepX += (ox / od) * push;
                 sepZ += (oz / od) * push;
               }
@@ -126,36 +150,24 @@ export function createVisitorsAI(scene) {
               const px = v.x - playerPos.x;
               const pz = v.z - playerPos.z;
               const pd = Math.hypot(px, pz);
-              if (pd > 0.001 && pd < 1.15) {
-                const push = (1.15 - pd) * 1.1;
+              if (pd > 0.001 && pd < 1.2) {
+                const push = (1.2 - pd) * 1.15;
                 sepX += (px / pd) * push;
                 sepZ += (pz / pd) * push;
               }
             }
-
-            const vx = (dx + sepX * 0.55);
-            const vz = (dz + sepZ * 0.55);
+            const vx = dx + sepX * 0.55;
+            const vz = dz + sepZ * 0.55;
             const vLen = Math.hypot(vx, vz) || 1;
-            const step = v.speed * dt;
-            const nextX = v.x + (vx / vLen) * step;
-            const nextZ = v.z + (vz / vLen) * step;
-
-            const resolved = resolveMovement(v.x, v.z, nextX, nextZ, 0.34);
-            const moved = Math.hypot(resolved.x - v.x, resolved.z - v.z);
-            v.x = resolved.x;
-            v.z = resolved.z;
+            const next = resolveMovement(v.x, v.z, v.x + (vx / vLen) * v.speed * dt, v.z + (vz / vLen) * v.speed * dt, 0.34);
+            const moved = Math.hypot(next.x - v.x, next.z - v.z);
+            v.x = next.x; v.z = next.z;
             moveSpeed = moved / Math.max(dt, 0.0001);
-
             if (moved > 0.001) {
-              const targetYaw = Math.atan2(-(vx / vLen), -(vz / vLen));
-              v.yaw = lerpAngle(v.yaw, targetYaw, 1 - Math.exp(-7.5 * dt));
+              v.yaw = lerpAngle(v.yaw, Math.atan2(-(vx / vLen), -(vz / vLen)), 1 - Math.exp(-7.5 * dt));
             } else {
-              // Stuck briefly against obstacle -> re-pick waypoint gracefully
               v.timer += dt;
-              if (v.timer > 1.8) {
-                v.timer = 0;
-                pickNextPath(v);
-              }
+              if (v.timer > 1.8) { v.timer = 0; pickNextPath(v); }
             }
             v.avatar.headPivot.rotation.y *= Math.exp(-6 * dt);
           }
@@ -164,20 +176,18 @@ export function createVisitorsAI(scene) {
 
       v.avatar.root.position.set(v.x, 0, v.z);
       v.avatar.root.rotation.y = v.yaw;
-      v.avatar.animate(dt, moveSpeed, elapsed);
+      v.avatar.animate(dt, moveSpeed, elapsed, v.pose);
     }
   }
 
   function getPositions() {
-    return visitors.map((v) => ({
-      name: v.name,
-      x: v.x,
-      z: v.z,
-      room: getRoomAt(v.x, v.z).id
-    }));
+    return [
+      ...visitors.map((v) => ({ name: v.name, x: v.x, z: v.z, room: getRoomAt(v.x, v.z).id })),
+      ...seated.map((s) => ({ name: s.name, x: s.x, z: s.z, room: getRoomAt(s.x, s.z).id }))
+    ];
   }
 
-  return { visitors, update, getPositions };
+  return { visitors, seated, update, getPositions };
 }
 
 function lerpAngle(a, b, t) {
