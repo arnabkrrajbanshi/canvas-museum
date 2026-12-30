@@ -140,15 +140,18 @@ export function createPlasterWallTexture(tint = '#efe9de', seed = 17) {
   const rng = mulberry32(seed);
   ctx.fillStyle = tint;
   ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 420; i++) {
+  // Subtle Venetian limewash mottling using soft radial gradients (no hard circle edges)
+  for (let i = 0; i < 240; i++) {
     const x = rng() * 512;
     const y = rng() * 512;
-    const rad = 14 + rng() * 52;
-    const alpha = 0.015 + rng() * 0.022;
-    ctx.fillStyle = rng() > 0.5 ? `rgba(255,252,245,${alpha})` : `rgba(80,72,62,${alpha})`;
-    ctx.beginPath();
-    ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.fill();
+    const rad = 32 + rng() * 88;
+    const alpha = 0.012 + rng() * 0.018;
+    const isLight = rng() > 0.5;
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    grad.addColorStop(0, isLight ? `rgba(255,250,240,${alpha})` : `rgba(28,26,24,${alpha})`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;

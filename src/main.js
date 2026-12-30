@@ -177,6 +177,9 @@ function setEveningMode(isEvening) {
     renderer.toneMappingExposure = 1.06;
   }
   renderer.shadowMap.needsUpdate = true;
+  if (typeof cctvSystem !== 'undefined' && typeof playerAvatar !== 'undefined') {
+    cctvSystem.refreshWallTextures(playerAvatar);
+  }
 }
 
 loadBlenderAsset('./models/friendship_monument.glb', { envMapIntensity: 1.4 }).then((obj) => {

@@ -78,28 +78,29 @@ export function createVisitorAvatar(options = {}) {
 
   // Sculpted torso (slightly tapered organic silhouette!)
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.165, 0.28, 8, 16), jacketMat);
-  torso.scale.set(1.16, 1.0, 0.72);
+  torso.scale.set(1.16, 1.0, 0.74);
   torso.position.y = torsoBaseY + 0.28;
   torso.castShadow = true;
   body.add(torso);
 
-  // Inner shirt lapel V
-  const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.04), shirtMat);
-  shirt.position.set(0, torsoBaseY + 0.38, -0.115);
+  // Tailored recessed shirt collar / placket (curved flush against chest)
+  const shirt = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.036, 0.22, 10), shirtMat);
+  shirt.scale.set(1.0, 1.0, 0.42);
+  shirt.position.set(0, torsoBaseY + 0.41, -0.106);
   body.add(shirt);
 
   // Coat / Trench skirt flare
   if (outfit === 'coat') {
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.25, 0.36, 16), jacketMat);
-    skirt.scale.set(1.06, 1.0, 0.72);
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.188, 0.245, 0.36, 16), jacketMat);
+    skirt.scale.set(1.06, 1.0, 0.74);
     skirt.position.y = torsoBaseY - 0.04;
     body.add(skirt);
   }
 
   // Guard lapel badge
   if (isGuard) {
-    const badge = new THREE.Mesh(new THREE.CircleGeometry(0.025, 10), new THREE.MeshBasicMaterial({ color: 0xe6bf65 }));
-    badge.position.set(0.11, torsoBaseY + 0.38, -0.132);
+    const badge = new THREE.Mesh(new THREE.CircleGeometry(0.024, 10), new THREE.MeshBasicMaterial({ color: 0xe6bf65 }));
+    badge.position.set(0.105, torsoBaseY + 0.39, -0.122);
     badge.rotation.y = Math.PI;
     body.add(badge);
   }
@@ -107,7 +108,7 @@ export function createVisitorAvatar(options = {}) {
   // Optional scarf
   if (hasScarf) {
     const scarf = new THREE.Mesh(
-      new THREE.TorusGeometry(0.105, 0.032, 8, 18),
+      new THREE.TorusGeometry(0.102, 0.03, 8, 18),
       new THREE.MeshStandardMaterial({ color: '#ddd1bc', roughness: 0.9 })
     );
     scarf.rotation.x = Math.PI / 2;
@@ -117,11 +118,11 @@ export function createVisitorAvatar(options = {}) {
 
   // Optional tourist camera hanging on chest strap
   if (hasCamera) {
-    const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.085, 0.07), new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.3, metalness: 0.5 }));
-    camBody.position.set(0, torsoBaseY + 0.25, -0.155);
-    const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.055, 12), new THREE.MeshStandardMaterial({ color: 0x22262d, roughness: 0.2, metalness: 0.7 }));
+    const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.062), new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.3, metalness: 0.5 }));
+    camBody.position.set(0, torsoBaseY + 0.26, -0.135);
+    const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.05, 12), new THREE.MeshStandardMaterial({ color: 0x22262d, roughness: 0.2, metalness: 0.7 }));
     camLens.rotation.x = Math.PI / 2;
-    camLens.position.set(0, torsoBaseY + 0.25, -0.2);
+    camLens.position.set(0, torsoBaseY + 0.26, -0.175);
     body.add(camBody, camLens);
   }
 
@@ -130,25 +131,28 @@ export function createVisitorAvatar(options = {}) {
   neck.position.y = torsoBaseY + 0.55;
   body.add(neck);
 
-  // Sculpted organic arms
+  // Sculpted organic arms with rounded shoulder caps snug to torso
   const leftArmPivot = new THREE.Group();
-  leftArmPivot.position.set(-0.225, torsoBaseY + 0.48, 0);
+  leftArmPivot.position.set(-0.202, torsoBaseY + 0.45, 0);
   const rightArmPivot = new THREE.Group();
-  rightArmPivot.position.set(0.225, torsoBaseY + 0.48, 0);
-  const armGeo = new THREE.CapsuleGeometry(0.05, 0.38, 6, 12);
-  const handGeo = new THREE.SphereGeometry(0.048, 12, 10);
+  rightArmPivot.position.set(0.202, torsoBaseY + 0.45, 0);
+  const shoulderGeo = new THREE.SphereGeometry(0.066, 12, 10);
+  const armGeo = new THREE.CapsuleGeometry(0.052, 0.36, 6, 12);
+  const handGeo = new THREE.SphereGeometry(0.046, 12, 10);
 
+  const lShoulder = new THREE.Mesh(shoulderGeo, jacketMat);
   const lArm = new THREE.Mesh(armGeo, jacketMat);
-  lArm.position.y = -0.22;
+  lArm.position.y = -0.21;
   const lHand = new THREE.Mesh(handGeo, skinMat);
-  lHand.position.y = -0.46;
-  leftArmPivot.add(lArm, lHand);
+  lHand.position.y = -0.44;
+  leftArmPivot.add(lShoulder, lArm, lHand);
 
+  const rShoulder = new THREE.Mesh(shoulderGeo, jacketMat);
   const rArm = new THREE.Mesh(armGeo, jacketMat);
-  rArm.position.y = -0.22;
+  rArm.position.y = -0.21;
   const rHand = new THREE.Mesh(handGeo, skinMat);
-  rHand.position.y = -0.46;
-  rightArmPivot.add(rArm, rHand);
+  rHand.position.y = -0.44;
+  rightArmPivot.add(rShoulder, rArm, rHand);
   body.add(leftArmPivot, rightArmPivot);
 
   // Sculpted organic Head
@@ -197,10 +201,11 @@ export function createVisitorAvatar(options = {}) {
   }
   body.add(headPivot);
 
-  // Optional backpack / crossbody bag
+  // Optional slim rounded leather daypack tucked flush against back
   if (hasBag) {
-    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.1), leatherMat);
-    bag.position.set(0, torsoBaseY + 0.27, 0.145);
+    const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.16, 6, 12), leatherMat);
+    bag.scale.set(1.05, 1.0, 0.52);
+    bag.position.set(0, torsoBaseY + 0.27, 0.128);
     body.add(bag);
   }
 

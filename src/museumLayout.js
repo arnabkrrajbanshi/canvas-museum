@@ -21,7 +21,7 @@ export const ROOMS = {
     minX: 10.8, maxX: 30.8,
     minZ: -8, maxZ: 8,
     height: 5.8,
-    spawn: { x: 13.4, z: 0, yaw: -Math.PI / 2 }
+    spawn: { x: 14.1, z: 0.7, yaw: -Math.PI / 2 + 0.08 }
   },
   wing: {
     id: 'wing',
@@ -30,7 +30,7 @@ export const ROOMS = {
     minX: 31.6, maxX: 49.6,
     minZ: -8, maxZ: 8,
     height: 5.4,
-    spawn: { x: 34.0, z: 0, yaw: -Math.PI / 2 }
+    spawn: { x: 34.9, z: 0.7, yaw: -Math.PI / 2 + 0.08 }
   },
   control: {
     id: 'control',
@@ -39,7 +39,7 @@ export const ROOMS = {
     minX: 3.4, maxX: 21.4,
     minZ: 8.8, maxZ: 17.0,
     height: 3.8,
-    spawn: { x: 12.4, z: 11.4, yaw: Math.PI }
+    spawn: { x: 12.4, z: 11.55, yaw: Math.PI }
   }
 };
 
@@ -69,8 +69,8 @@ export const OBSTACLES = [
   { id: 'dedication-podium', minX: -3.05, maxX: -1.95, minZ: 4.0, maxZ: 5.1 },
   { id: 'main-bench-w', minX: -4.1, maxX: -1.6, minZ: 0.75, maxZ: 1.75 },
   { id: 'main-bench-e', minX: 1.6, maxX: 4.1, minZ: 0.75, maxZ: 1.75 },
-  { id: 'main-plant-nw', minX: -9.5, maxX: -8.3, minZ: -7.5, maxZ: -6.3 },
-  { id: 'main-plant-sw', minX: -9.5, maxX: -8.3, minZ: 6.3, maxZ: 7.5 },
+  { id: 'main-plant-nw', minX: -9.85, maxX: -7.9, minZ: -7.85, maxZ: -5.9 },
+  { id: 'main-plant-sw', minX: -9.85, maxX: -7.9, minZ: 5.9, maxZ: 7.85 },
 
   // World Treasures Hall
   { id: 'tut-mask-showcase', minX: 19.3, maxX: 22.3, minZ: -1.5, maxZ: 1.5 },
@@ -91,13 +91,13 @@ export const OBSTACLES = [
   { id: 'savin-arch', minX: 35.1, maxX: 36.5, minZ: 2.4, maxZ: 3.8 },
   { id: 'wing-bench-n', minX: 39.3, maxX: 41.9, minZ: -4.5, maxZ: -3.6 },
   { id: 'wing-bench-s', minX: 39.3, maxX: 41.9, minZ: 3.6, maxZ: 4.5 },
-  { id: 'wing-plant-ne', minX: 47.9, maxX: 49.1, minZ: -7.5, maxZ: -6.3 },
-  { id: 'wing-plant-se', minX: 47.9, maxX: 49.1, minZ: 6.3, maxZ: 7.5 },
+  { id: 'wing-plant-ne', minX: 47.5, maxX: 49.45, minZ: -7.85, maxZ: -5.9 },
+  { id: 'wing-plant-se', minX: 47.5, maxX: 49.45, minZ: 5.9, maxZ: 7.85 },
 
   // Control Room
   { id: 'console-desk', minX: 7.2, maxX: 17.6, minZ: 13.0, maxZ: 14.3 },
   { id: 'server-rack', minX: 3.7, maxX: 4.8, minZ: 11.2, maxZ: 14.8 },
-  { id: 'control-chair', minX: 11.8, maxX: 13.0, minZ: 11.85, maxZ: 12.95 }
+  { id: 'control-chair', minX: 11.9, maxX: 12.9, minZ: 12.15, maxZ: 13.15 }
 ];
 
 // Walkable zones (union of rooms + grand archways + security doors)

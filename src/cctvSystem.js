@@ -89,12 +89,12 @@ export function createCCTVSystem(scene, renderer, interactables, radarAnchor) {
 
   const cols = 3;
   const monW = 4.25;
-  const monH = 1.72;
+  const monH = 1.6;
   const gapX = 0.34;
-  const gapY = 0.34;
+  const gapY = 0.24;
   const wallCenterX = 12.4;
   const wallZ = 16.76;
-  const startY = 2.74;
+  const startY = 2.86;
 
   CCTV_CAMERA_DEFS.forEach((def, idx) => {
     const rt = new THREE.WebGLRenderTarget(FEED_W, FEED_H, {
@@ -121,10 +121,10 @@ export function createCCTVSystem(scene, renderer, interactables, radarAnchor) {
     scene.add(domeGroup);
     ledMaterials.push(ledMat);
 
-    // Control Room Wall Monitor
+    // Control Room Wall Monitor (mirrored index so CAM-01..03 sit left-to-right from the desk!)
     const row = Math.floor(idx / cols);
     const col = idx % cols;
-    const mx = wallCenterX + (col - 1) * (monW + gapX);
+    const mx = wallCenterX + (1 - col) * (monW + gapX);
     const my = startY - row * (monH + gapY);
 
     const frame = new THREE.Mesh(new THREE.BoxGeometry(monW + 0.14, monH + 0.36, 0.14), bezelMat);
@@ -171,9 +171,11 @@ export function createCCTVSystem(scene, renderer, interactables, radarAnchor) {
   const radarCtx = radarCanvas.getContext('2d');
   const radarTex = new THREE.CanvasTexture(radarCanvas);
   radarTex.colorSpace = THREE.SRGBColorSpace;
-  const radarScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.68), new THREE.MeshBasicMaterial({ map: radarTex }));
+  const radarScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.62), new THREE.MeshBasicMaterial({ map: radarTex }));
   radarScreen.position.copy(radarAnchor);
-  radarScreen.rotation.y = Math.PI - 0.18;
+  radarScreen.rotation.order = 'YXZ';
+  radarScreen.rotation.y = Math.PI - 0.24;
+  radarScreen.rotation.x = -0.32;
   radarScreen.userData.interact = { type: 'cctv', camIndex: 'grid', label: 'Open Live CCTV Deck' };
   scene.add(radarScreen);
   interactables.push(radarScreen);
@@ -350,6 +352,9 @@ export function createCCTVSystem(scene, renderer, interactables, radarAnchor) {
   return {
     feeds,
     primeAll,
+    refreshWallTextures(playerAvatar) {
+      feeds.forEach((f) => renderFeedToTarget(f, playerAvatar, deckOpen));
+    },
     update,
     drawDeck,
     setMode(m) { mode = m === 'mono' ? 1 : m === 'night' ? 2 : 0; deckNeedsRedraw = true; },

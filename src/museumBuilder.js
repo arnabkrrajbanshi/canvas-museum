@@ -270,9 +270,13 @@ export function buildMuseumArchitecture(scene) {
 
   // Helper for grand framed archway portals
   function buildGrandArchway(arch, frontMat, backMat, signForward, subForward, signBack, subBack) {
-    addBox(arch.x1, arch.x2, 0, 5.8, -8.4, arch.zMin, frontMat);
-    addBox(arch.x1, arch.x2, 0, 5.8, arch.zMax, 8.4, frontMat);
-    addBox(arch.x1, arch.x2, arch.height, 5.8, arch.zMin, arch.zMax, frontMat);
+    const midX = (arch.x1 + arch.x2) * 0.5;
+    addBox(arch.x1, midX, 0, 5.8, -8.4, arch.zMin, frontMat);
+    addBox(arch.x1, midX, 0, 5.8, arch.zMax, 8.4, frontMat);
+    addBox(arch.x1, midX, arch.height, 5.8, arch.zMin, arch.zMax, frontMat);
+    addBox(midX, arch.x2, 0, 5.8, -8.4, arch.zMin, backMat);
+    addBox(midX, arch.x2, 0, 5.8, arch.zMax, 8.4, backMat);
+    addBox(midX, arch.x2, arch.height, 5.8, arch.zMin, arch.zMax, backMat);
     // Classical walnut + brass portal moldings
     addBox(arch.x1 - 0.1, arch.x2 + 0.1, 0, arch.height, arch.zMin - 0.16, arch.zMin + 0.08, walnutMat);
     addBox(arch.x1 - 0.1, arch.x2 + 0.1, 0, arch.height, arch.zMax - 0.08, arch.zMax + 0.16, walnutMat);
@@ -325,11 +329,13 @@ export function buildMuseumArchitecture(scene) {
   addBox(-10.4, 3.8, 0, 5.4, 8.0, 8.8, mainWallMat);
   addBox(20.9, 31.2, 0, 5.8, 8.0, 8.8, treasuresWallMat);
   addBox(31.2, 50.0, 0, 5.4, 8.0, 8.8, wingWallMat);
-  addBox(3.4, 21.4, 3.8, 5.8, 8.0, 8.8, mainWallMat);
+  addBox(3.4, 10.8, 3.8, 5.8, 8.0, 8.8, mainWallMat);
+  addBox(10.8, 21.4, 3.8, 5.8, 8.0, 8.8, treasuresWallMat);
 
   function addWindow(win) {
-    addBox(win.xMin, win.xMax, 0, win.yBottom, 8.0, 8.8, mainWallMat);
-    addBox(win.xMin, win.xMax, win.yTop, 3.8, 8.0, 8.8, mainWallMat);
+    const faceMat = win.xMin >= 10.8 ? treasuresWallMat : mainWallMat;
+    addBox(win.xMin, win.xMax, 0, win.yBottom, 8.0, 8.8, faceMat);
+    addBox(win.xMin, win.xMax, win.yTop, 3.8, 8.0, 8.8, faceMat);
     addBox(win.xMin - 0.04, win.xMax + 0.04, win.yBottom - 0.04, win.yBottom + 0.04, 7.98, 8.82, darkSteelMat);
     addBox(win.xMin - 0.04, win.xMax + 0.04, win.yTop - 0.04, win.yTop + 0.04, 7.98, 8.82, darkSteelMat);
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(win.xMax - win.xMin, win.yTop - win.yBottom), glassMat);
@@ -337,7 +343,8 @@ export function buildMuseumArchitecture(scene) {
     group.add(pane);
   }
   function addSecurityDoor(door) {
-    addBox(door.xMin, door.xMax, door.height, 3.8, 8.0, 8.8, mainWallMat);
+    const faceMat = door.xMin >= 10.8 ? treasuresWallMat : mainWallMat;
+    addBox(door.xMin, door.xMax, door.height, 3.8, 8.0, 8.8, faceMat);
     addBox(door.xMin - 0.08, door.xMin + 0.06, 0, door.height, 7.96, 8.84, darkSteelMat);
     addBox(door.xMax - 0.06, door.xMax + 0.08, 0, door.height, 7.96, 8.84, darkSteelMat);
     addBox(door.xMin - 0.08, door.xMax + 0.08, door.height - 0.08, door.height + 0.08, 7.96, 8.84, darkSteelMat);
@@ -354,7 +361,8 @@ export function buildMuseumArchitecture(scene) {
   }
   addBox(5.1, 5.4, 0, 3.8, 8.0, 8.8, darkSteelMat);
   addBox(7.8, 8.1, 0, 3.8, 8.0, 8.8, darkSteelMat);
-  addBox(9.6, 11.4, 0, 3.8, 8.0, 8.8, mainWallMat);
+  addBox(9.6, 10.8, 0, 3.8, 8.0, 8.8, mainWallMat);
+  addBox(10.8, 11.4, 0, 3.8, 8.0, 8.8, treasuresWallMat);
   addBox(15.2, 15.6, 0, 3.8, 8.0, 8.8, darkSteelMat);
   addBox(18.0, 18.4, 0, 3.8, 8.0, 8.8, darkSteelMat);
 
@@ -393,7 +401,7 @@ export function buildMuseumArchitecture(scene) {
     leg.position.set(12.4 + dx, 0.375, 13.65);
     desk.add(leg);
   }
-  // Keyboard, PTZ joystick & diagnostic monitor
+  // Keyboard, PTZ joystick & diagnostic monitor (spread wide & angled low to keep all 6 wall feeds clear!)
   const kb = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.03, 0.24), new THREE.MeshStandardMaterial({ color: 0x11151a, roughness: 0.5 }));
   kb.position.set(12.4, 0.85, 13.4);
   desk.add(kb);
@@ -407,20 +415,22 @@ export function buildMuseumArchitecture(scene) {
     titleFont: '600 32px "JetBrains Mono", monospace',
     subFont: '500 17px "JetBrains Mono", monospace'
   });
-  const diagScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 0.68), new THREE.MeshBasicMaterial({ map: diagTex }));
-  diagScreen.position.set(9.8, 1.24, 13.8);
-  diagScreen.rotation.y = Math.PI + 0.18;
+  const diagScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.62), new THREE.MeshBasicMaterial({ map: diagTex }));
+  diagScreen.position.set(8.15, 1.08, 13.78);
+  diagScreen.rotation.order = 'YXZ';
+  diagScreen.rotation.y = Math.PI + 0.24;
+  diagScreen.rotation.x = -0.32;
   desk.add(diagScreen);
 
-  // Swivel chair
+  // Swivel chair tucked cleanly near the desk
   const chBase = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 0.06, 10), darkSteelMat);
-  chBase.position.set(12.4, 0.08, 12.4);
+  chBase.position.set(12.4, 0.08, 12.7);
   const chPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.44, 10), darkSteelMat);
-  chPost.position.set(12.4, 0.3, 12.4);
+  chPost.position.set(12.4, 0.3, 12.7);
   const chSeat = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.1, 0.56), new THREE.MeshStandardMaterial({ color: 0x242b34, roughness: 0.7 }));
-  chSeat.position.set(12.4, 0.54, 12.4);
+  chSeat.position.set(12.4, 0.54, 12.7);
   const chBack = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.68, 0.1), new THREE.MeshStandardMaterial({ color: 0x242b34, roughness: 0.7 }));
-  chBack.position.set(12.4, 0.88, 12.14);
+  chBack.position.set(12.4, 0.88, 12.44);
   desk.add(chBase, chPost, chSeat, chBack);
 
   // Server rack cabinet
@@ -459,6 +469,6 @@ export function buildMuseumArchitecture(scene) {
     group,
     dayEmissiveRefs,
     serverLeds,
-    consoleRadarAnchor: new THREE.Vector3(15.0, 1.24, 13.8)
+    consoleRadarAnchor: new THREE.Vector3(16.65, 1.08, 13.78)
   };
 }
